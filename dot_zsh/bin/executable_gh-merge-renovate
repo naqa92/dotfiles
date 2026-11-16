@@ -57,8 +57,8 @@ while read -r pr sha <&3; do
 done 3<<< "$prs"
 
 if [[ ${#merged[@]} -gt 0 ]]; then
-    last_msg=$(git -C "$worktree" log -1 --format=%B)
-    git -C "$worktree" commit --quiet --amend -m "${last_msg% \[skip ci\]}"
+    git -C "$worktree" log -1 --format=%B | sed '1s/ \[skip ci\]$//' \
+        | git -C "$worktree" commit --quiet --amend --cleanup=verbatim -F -
     git -C "$worktree" push --quiet origin "HEAD:refs/heads/$base"
     echo ""
     echo "🚀 Poussé sur $base ($(git -C "$worktree" rev-parse --short HEAD)) : un seul run CI sur l'état intégré"
