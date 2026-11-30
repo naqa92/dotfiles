@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Sauvegarde restic des données du poste qu'aucun dépôt ni aucun outil ne reconstruit.
+# `poste-backup` (défaut, R2) : secrets, configs, fichiers sensibles ignorés par git, travail git
+# local, données gardées. `poste-backup nas` : profil Windows vers le NAS (restic.exe).
+
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/poste-backup"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/poste-backup"
+stage="${XDG_CACHE_HOME:-$HOME/.cache}/poste-backup/run"
+winhome="$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')")"
+
+# Fichiers ignorés par git qui portent un secret : ils n'existent nulle part ailleurs.
+sensitive='(^|/)(\.env(\..*)?|\.dev\.vars|.*\.pem|.*\.key|id_[a-z0-9]+|.*\.tfvars(\.json)?|.*\.tfstate(\.backup)?|.*kubeconfig.*|credentials.*|.*secret.*|.*\.p12|.*\.pfx|\.netrc|\.npmrc|.*\.jks|.*\.keystore|.*service[-_]account.*\.json|settings\.local\.json|\.vault_pass.*|.*vault.*pass.*|.*\.age|talosconfig)$'
+
+# Dossiers régénérables dont les fichiers matchent le motif sans être des secrets (cacert.pem, credentials.py).
+regenerable='(^|/)(node_modules|\.venv|venv|site-packages|\.terraform|\.terragrunt-cache|vendor|target|dist|build)/'
+
+expand() { sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' -e "s#^~#$HOME#" -e "s#^%WINHOME%#$winhome#" "$1"; }
+
+backup_r2() {
+  set -a; . "$HOME/.config/restic/r2.env"; set +a
+  export RESTIC_PASSWORD_FILE="$HOME/.config/restic/password"
+  rm -rf "$stage"; mkdir -p "$stage/bundles" "$state"
+  local list="$stage/files.txt" raw="$stage/raw.txt"
+
+  { expand "$conf/includes.txt"; expand "$conf/keep.txt"; } > "$raw"
+
+  find "$HOME" -maxdepth 5 -name .git \
+    -not -path "$HOME/.cache/*" -not -path "$HOME/.local/share/*" -not -path "*/node_modules/*" \
+    -not -path "$HOME/.claude/plugins/*" -not -path "$HOME/.oh-my-zsh/*" 2>/dev/null |
+    while read -r g; do
+      r="${g%/.git}"
+      git -C "$r" ls-files -z --others --ignored --exclude-standard 2>/dev/null |
+        tr '\0' '\n' | grep -vE "$regenerable" | grep -E "$sensitive" | sed "s#^#$r/#" >> "$raw" || true
+      # Travail qui n'existe qu'ici : commits sans remote ou non poussés, fichiers modifiés ou non suivis.
+      if [ -z "$(git -C "$r" remote)" ] || [ -n "$(git -C "$r" log --branches --not --remotes --oneline -1)" ]; then
+        git -C "$r" bundle create -q "$stage/bundles/$(echo "${r#"$HOME"/}" | tr / _).bundle" --all 2>/dev/null || true
+      fi
+      git -C "$r" ls-files -z --others --exclude-standard --modified 2>/dev/null |
+        tr '\0' '\n' | sed "s#^#$r/#" >> "$raw" || true
+    done || true # find sort en erreur sur les dossiers illisibles
+  echo "$stage" >> "$raw"
+
+  sort -u "$raw" | while read -r p; do [ -e "$p" ] && printf '%s\n' "$p"; done > "$list"
+  echo "$(wc -l < "$list") chemins à sauvegarder"
+
+  restic backup --files-from-verbatim "$list" --exclude-file "$conf/excludes.txt" \
+    --tag poste --host poste --exclude-caches
+  restic forget --tag poste --host poste --keep-last 10 --keep-monthly 12 --keep-tag archive --prune
+  date -Iseconds > "$state/last-success"
+}
+
+backup_nas() {
+  local exe="$winhome/AppData/Local/restic/restic.exe"
+  [ -x "$exe" ] || { echo "restic.exe absent : $exe" >&2; exit 1; }
+  local repo='Z:\backups\restic-poste' pw
+  pw="$(wslpath -w "$HOME/.config/restic/password-nas")"
+  local paths=()
+  while read -r p; do paths+=("$(wslpath -w "$p")"); done < <(expand "$conf/nas.txt")
+  "$exe" -r "$repo" --password-file "$pw" backup "${paths[@]}" --tag poste-windows --host poste
+  "$exe" -r "$repo" --password-file "$pw" forget --tag poste-windows --keep-last 5 --keep-monthly 12 --prune
+  date -Iseconds > "$state/last-success-nas"
+}
+
+mkdir -p "$state"
+case "${1:-r2}" in
+  r2) backup_r2 ;;
+  nas) backup_nas ;;
+  *) echo "usage: poste-backup [r2|nas]" >&2; exit 2 ;;
+esac
