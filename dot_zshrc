@@ -44,6 +44,8 @@ plugins=(
     zsh-syntax-highlighting
 )
 
+zstyle ':omz:update' mode disabled # versions figées par .chezmoiexternal.toml
+
 source $ZSH/oh-my-zsh.sh
 
 setopt NO_BEEP # Disable windows beep
@@ -107,6 +109,7 @@ atuin-setup
 
 [[ -f ~/.zsh/env.zsh ]] && source ~/.zsh/env.zsh # custom env
 [[ -f ~/.zsh/aliases.zsh ]] && source ~/.zsh/aliases.zsh # custom aliases
+[[ -f ~/.zsh/brew-sync.zsh ]] && source ~/.zsh/brew-sync.zsh # brew install/uninstall tient le Brewfile à jour
 
 
 # sentry
