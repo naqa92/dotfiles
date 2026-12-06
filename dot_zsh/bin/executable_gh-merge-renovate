@@ -16,22 +16,34 @@ cd "$repo_root"
 
 base=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)
 
-# PR Renovate mergeables dont tous les checks sont terminés et verts : "<numéro> <sha>" par ligne.
-green_prs() {
+# Socket exigé en "success" sur le SHA de tête : absent, "neutral" (scan incomplet) ou en attente,
+# la PR n'a pas été scannée. Une alerte Warn laisse ce check en "success" : elle ne se voit que dans
+# un commentaire du bot autre que la vue d'ensemble des dépendances, qui bloque donc aussi.
+socket_check="Socket Security: Pull Request Alerts"
+socket_overview="**Review the following changes in direct dependencies.**"
+
+# Une ligne par PR Renovate : "<numéro> <sha> OK" si mergeable, sinon "<numéro> - <raison>".
+classify_prs() {
     gh pr list --author "app/renovate" --state open --base "$base" \
-        --json number,headRefOid,mergeable,isDraft,statusCheckRollup \
-        --jq '
+        --json number,headRefOid,mergeable,isDraft,statusCheckRollup,comments \
+        | jq -r --arg socket_check "$socket_check" --arg overview "$socket_overview" '
           def green: (.status == "COMPLETED"
                       and (.conclusion == "SUCCESS" or .conclusion == "SKIPPED" or .conclusion == "NEUTRAL"))
                      or (.state == "SUCCESS");
           .[]
-          | select(.mergeable == "MERGEABLE" and .isDraft == false)
-          | select((.statusCheckRollup | length) > 0)
-          | select([.statusCheckRollup[] | select(green | not)] | length == 0)
-          | "\(.number) \(.headRefOid)"'
+          | if .mergeable != "MERGEABLE" or .isDraft then "\(.number) - non mergeable (\(.mergeable))"
+            elif (.statusCheckRollup | length) == 0 then "\(.number) - aucun check"
+            elif ([.statusCheckRollup[] | select(green | not)] | length) > 0 then "\(.number) - checks pas verts"
+            elif ([.statusCheckRollup[] | select(.name == $socket_check and .conclusion == "SUCCESS")] | length) == 0
+              then "\(.number) - pas de scan Socket réussi"
+            elif ([.comments[] | select(.author.login == "socket-security" and (.body | startswith($overview) | not))] | length) > 0
+              then "\(.number) - alerte Socket en commentaire"
+            else "\(.number) \(.headRefOid) OK" end'
 }
 
-prs=$(green_prs)
+classified=$(classify_prs)
+grep -- ' - ' <<< "$classified" | sed 's/^/⏸️  #/; s/ - /: /' || true
+prs=$(grep ' OK$' <<< "$classified" | cut -d' ' -f1,2 || true)
 git fetch --quiet origin "$base"
 worktree=$(mktemp -d)
 trap 'git worktree remove --force "$worktree" >/dev/null 2>&1 || true' EXIT
