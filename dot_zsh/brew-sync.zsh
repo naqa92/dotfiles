@@ -37,6 +37,10 @@ _brew_sync() { # <install|uninstall|remove|rm> <formula|cask> <nom...>
     print -u2 "brew-sync: $brewfile introuvable ou hors dépôt git, Brewfile non mis à jour"
     return 1
   fi
+  if ! git -C "$repo" var GIT_COMMITTER_IDENT >/dev/null 2>&1; then
+    print -u2 "brew-sync: user.email manque dans $repo, Brewfile non mis à jour ; pose l'identité : git -C $repo config user.email <email>"
+    return 1
+  fi
   before=$(<"$brewfile")
 
   if [[ $action == install ]]; then
