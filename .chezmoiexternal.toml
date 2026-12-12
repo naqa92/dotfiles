@@ -1,0 +1,28 @@
+# Versions figées : chaque archive est épinglée par commit et vérifiée par sha256 ; un changement de version est une modification de ce fichier.
+
+[".oh-my-zsh"]
+    type = "archive"
+    url = "https://github.com/ohmyzsh/ohmyzsh/archive/f8277e5043302a15094bedffcaca48e497fbcbac.tar.gz"
+    checksum.sha256 = "8516ce493b1d1913a9679dabc5105474bc7ec794f7a384949e7f346243a5ada4"
+    stripComponents = 1
+
+# v0.7.1
+[".oh-my-zsh/custom/plugins/zsh-autosuggestions"]
+    type = "archive"
+    url = "https://github.com/zsh-users/zsh-autosuggestions/archive/e52ee8ca55bcc56a17c828767a3f98f22a68d4eb.tar.gz"
+    checksum.sha256 = "166fad9326c99904fd3b16b5d770efb4f5df39a674599e72bba8fc41636ab065"
+    stripComponents = 1
+
+# 0.8.0
+[".oh-my-zsh/custom/plugins/zsh-syntax-highlighting"]
+    type = "archive"
+    url = "https://github.com/zsh-users/zsh-syntax-highlighting/archive/db085e4661f6aafd24e5acb5b2e17e4dd5dddf3e.tar.gz"
+    checksum.sha256 = "874999413d147b7ad6776077e1b756d31d68284f9ef2ef240b33a4c842f0e1d8"
+    stripComponents = 1
+
+# 1.11.1
+[".oh-my-zsh/custom/plugins/you-should-use"]
+    type = "archive"
+    url = "https://github.com/MichaelAquilina/zsh-you-should-use/archive/ff371d6a11b653e1fa8dda4e61c896c78de26bfa.tar.gz"
+    checksum.sha256 = "35316a7ff30dd55729351c439cd4b6764de29d374a842f3bbb6a17b0268b0e8f"
+    stripComponents = 1

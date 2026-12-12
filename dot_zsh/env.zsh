@@ -18,3 +18,6 @@ export HSA_ENABLE_DXG_DETECTION=1
 
 # Jetons de CLI d'agents, lus depuis ~/.config/brain-private (hors repos)
 [ -r ~/.config/brain-private/notion-token ] && export NOTION_API_TOKEN="$(<~/.config/brain-private/notion-token)"
+
+# Surcharges locales (non versionnées)
+[[ -r ~/.zsh/env.local.zsh ]] && source ~/.zsh/env.local.zsh
