@@ -17,7 +17,6 @@ add_to_path() {
 }
 
 add_to_path "${KREW_ROOT:-$HOME/.krew}/bin" # krew
-add_to_path "/mnt/c/Program Files/Oracle/VirtualBox" # vbox
 add_to_path "/home/linuxbrew/.linuxbrew/opt/libpq/bin" # libpq
 add_to_path "$HOME/.local/bin" # pipx
 add_to_path "$HOME/.cargo/bin" # rustup (before Homebrew cargo)
@@ -33,7 +32,6 @@ plugins=(
     git
     kubectl
     kube-ps1
-    vagrant
     sudo
     docker
     docker-compose
