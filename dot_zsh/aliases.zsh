@@ -42,3 +42,4 @@ alias glab-create-project='glab project create --name $(basename $(pwd)) --priva
 
 # Github
 alias gh-create-project='git init && git add . && git commit -m "Initial commit [ci skip]" && gh repo create $(basename $(pwd)) --private --source=. --remote=origin --push && git remote set-url origin git@github.com:naqa92/$(basename $(pwd)).git && echo "Projet créé et code poussé sur naqa92/$(basename $(pwd))"'
+alias gh-compute='gh api "/users/$(gh api user -q .login)/settings/billing/usage?year=$(date +%Y)&month=$(date +%-m)" -q "[.usageItems[] | select(.product==\"actions\" and .unitType==\"Minutes\")] | (group_by(.repositoryName) | map({repo: .[0].repositoryName, min: (map(.quantity) | add)}) | sort_by(-.min) | .[] | \"\(.min)\t\(.repo)\"), \"\(map(.quantity) | add)\tTOTAL (minutes Actions du mois)\""'
