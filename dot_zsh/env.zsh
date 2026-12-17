@@ -14,6 +14,8 @@ export HSA_ENABLE_DXG_DETECTION=1
 
 # Revyl CLI : télémétrie d'usage coupée (lue par internal/analytics de revyl-cli)
 export REVYL_TELEMETRY_DISABLED=1
+# e2e (runner de tests mobile) : télémétrie d'usage coupée
+export E2E_TELEMETRY_DISABLED=1
 
 # Jetons de CLI d'agents, lus depuis ~/.config/brain-private (hors repos)
 [ -r ~/.config/brain-private/notion-token ] && export NOTION_API_TOKEN="$(<~/.config/brain-private/notion-token)"
